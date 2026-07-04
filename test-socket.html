@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Socket.io Notification Test</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        #status { padding: 10px; margin-bottom: 10px; border-radius: 5px; }
+        .connected    { background: #d4edda; color: #155724; }
+        .disconnected { background: #f8d7da; color: #721c24; }
+        .notification { background: #d1ecf1; padding: 10px; margin: 5px 0; border-radius: 5px; }
+        .booking_confirmed { border-left: 4px solid #28a745; }
+        .booking_cancelled { border-left: 4px solid #dc3545; }
+        .new_booking       { border-left: 4px solid #007bff; }
+        .refund            { border-left: 4px solid #ffc107; }
+        .test              { border-left: 4px solid #6c757d; }
+    </style>
+</head>
+<body>
+    <h2>Socket.io Notification Tester</h2>
+
+    <div id="status" class="disconnected">Disconnected</div>
+
+    <h3>Notifications:</h3>
+    <button onclick="clearMessages()">Clear</button>
+    <div id="messages"></div>
+
+    <script>
+        const token = '';
+
+        const socket = io('http://localhost:4000', {
+            auth: { token }
+        });
+
+        socket.on('connect', () => {
+            document.getElementById('status').className   = 'connected';
+            document.getElementById('status').textContent = 'Connected: ' + socket.id;
+        });
+
+        socket.on('notification', (data) => {
+            console.log('Notification:', data);
+
+            const div       = document.createElement('div');
+            div.className   = `notification ${data.type}`;
+            div.innerHTML   = `
+                <strong>${data.type}</strong> 
+                <span style="color:#666; font-size:12px">${new Date(data.timestamp).toLocaleTimeString()}</span>
+                <p>${data.message}</p>
+                <pre>${JSON.stringify(data.data, null, 2)}</pre>
+            `;
+
+            document.getElementById('messages').prepend(div);
+        });
+
+        socket.on('connect_error', (err) => {
+            document.getElementById('status').className   = 'disconnected';
+            document.getElementById('status').textContent = 'Error: ' + err.message;
+        });
+
+        socket.on('disconnect', (reason) => {
+            document.getElementById('status').className   = 'disconnected';
+            document.getElementById('status').textContent = 'Disconnected: ' + reason;
+        });
+
+        const clearMessages = () => {
+            document.getElementById('messages').innerHTML = '';
+        };
+    </script>
+</body>
+</html>
