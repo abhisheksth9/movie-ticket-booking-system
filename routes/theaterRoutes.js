@@ -6,6 +6,6 @@ const router = express.Router();
 router.get("/", getAllTheaters)
 router.get("/:id", getTheaterById)
 router.post("/create", protect, adminOnly, createTheater)
-router.get("/:id/seats", protect, adminOnly, getSeats);
+router.get("/:id/seats", getSeats);
 
 module.exports = router;

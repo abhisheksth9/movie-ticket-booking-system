@@ -1,0 +1,775 @@
+openapi: 3.0.0
+
+info:
+  title: Movie Ticketing API
+  version: 1.0.0
+  description: API documentation for Movie Ticketing System
+
+servers:
+  - url: http://localhost:4000
+    description: Development server
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: John Doe
+        email:
+          type: string
+          example: john@example.com
+        role:
+          type: string
+          enum: [user, admin]
+          example: user
+        balance:
+          type: number
+          example: 5000.00
+
+    Movie:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Inception
+        description:
+          type: string
+          example: A mind-bending thriller
+        duration:
+          type: integer
+          example: 148
+        genre:
+          type: string
+          example: Sci-Fi
+        language:
+          type: string
+          example: English
+
+    Theater:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          example: CineMax
+        location:
+          type: string
+          example: Kathmandu
+        totalSeats:
+          type: integer
+          example: 40
+
+    Seat:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        seatNumber:
+          type: string
+          example: A1
+        type:
+          type: string
+          enum: [standard, premium, vip]
+          example: standard
+
+    Showtime:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        movieId:
+          type: integer
+          example: 1
+        theaterId:
+          type: integer
+          example: 1
+        startTime:
+          type: string
+          format: date-time
+          example: "2026-07-04T14:00:00.000Z"
+        endTime:
+          type: string
+          format: date-time
+          example: "2026-07-04T16:00:00.000Z"
+        price:
+          type: number
+          example: 450.00
+
+    Booking:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        userId:
+          type: integer
+          example: 2
+        showtimeId:
+          type: integer
+          example: 1
+        status:
+          type: string
+          enum: [pending, confirmed, cancelled]
+          example: confirmed
+        totalPrice:
+          type: number
+          example: 900.00
+
+    WalletTransaction:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        type:
+          type: string
+          enum: [topup, payment, refund]
+          example: topup
+        amount:
+          type: number
+          example: 5000.00
+        description:
+          type: string
+          example: Wallet topped up with Rs. 5000
+        balanceBefore:
+          type: number
+          example: 0.00
+        balanceAfter:
+          type: number
+          example: 5000.00
+
+    Error:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Error message here
+
+# Security applied globally
+security:
+  - bearerAuth: []
+
+# All Paths
+paths:
+
+  # AUTH
+
+  /api/auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      security: []  
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                  example: John Doe
+                email:
+                  type: string
+                  example: john@example.com
+                password:
+                  type: string
+                  example: password123
+      responses:
+        201:
+          description: User registered successfully
+        400:
+          description: User already exists
+
+  /api/auth/login:
+    post:
+      tags: [Auth]
+      summary: Login as user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: john@example.com
+                password:
+                  type: string
+                  example: password123
+      responses:
+        200:
+          description: Login successful
+        400:
+          description: Invalid credentials
+
+  /api/auth/admin/register:
+    post:
+      tags: [Auth]
+      summary: Register a new admin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name:
+                  type: string
+                  example: Admin User
+                email:
+                  type: string
+                  example: admin@example.com
+                password:
+                  type: string
+                  example: admin123
+      responses:
+        201:
+          description: Admin registered successfully
+        400:
+          description: Email already exists
+
+  /api/auth/admin/login:
+    post:
+      tags: [Auth]
+      summary: Login as admin
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email:
+                  type: string
+                  example: admin@example.com
+                password:
+                  type: string
+                  example: admin123
+      responses:
+        200:
+          description: Admin login successful
+        403:
+          description: Not an admin account
+
+  /api/auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token:
+                  type: string
+                  example: your_refresh_token_here
+      responses:
+        200:
+          description: New access token returned
+        403:
+          description: Invalid or expired refresh token
+
+  /api/auth/get/:
+    get:
+      tags: [Auth]
+      summary: Get all users (admin only)
+      responses:
+        200:
+          description: List of all users
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/User'
+        403:
+          description: Access denied
+
+  /api/auth/get/{id}:
+    get:
+      tags: [Auth]
+      summary: Get user by ID (admin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: User ID
+      responses:
+        200:
+          description: User details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        404:
+          description: User not found
+  /api/auth/{id}:
+    delete:
+      tags: [Auth]
+      summary: Delete user (admin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+          description: User ID
+      responses:
+        200:
+          description: User deleted successfully
+        404:
+          description: User not found
+
+  # MOVIES
+
+  /api/movies/create:
+    post:
+      tags: [Movies]
+      summary: Create a new movie (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, duration]
+              properties:
+                title:
+                  type: string
+                  example: Inception
+                description:
+                  type: string
+                  example: A mind-bending thriller
+                duration:
+                  type: integer
+                  example: 148
+                genre:
+                  type: string
+                  example: Sci-Fi
+                language:
+                  type: string
+                  example: English
+      responses:
+        201:
+          description: Movie created successfully
+        400:
+          description: Movie already exists
+
+  /api/movies:
+    get:
+      tags: [Movies]
+      summary: Get all movies
+      security: []
+      responses:
+        200:
+          description: List of all movies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Movie'
+
+  /api/movies/get/{id}:
+    get:
+      tags: [Movies]
+      summary: Get movie by ID
+      security: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Movie details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Movie'
+        404:
+          description: Movie not found
+
+  /api/movies/update/{id}:
+    put:
+      tags: [Movies]
+      summary: Update movie (admin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                duration:
+                  type: integer
+                genre:
+                  type: string
+                language:
+                  type: string
+      responses:
+        200:
+          description: Movie updated successfully
+        404:
+          description: Movie not found
+
+  /api/movies/del/{id}:
+    delete:
+      tags: [Movies]
+      summary: Delete movie (admin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Movie deleted successfully
+        404:
+          description: Movie not found
+
+  # THEATERS
+
+  /api/theaters/create:
+    post:
+      tags: [Theaters]
+      summary: Create theater (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, location, totalSeats]
+              properties:
+                name:
+                  type: string
+                  example: CineMax
+                location:
+                  type: string
+                  example: Kathmandu
+                totalSeats:
+                  type: integer
+                  example: 40
+      responses:
+        201:
+          description: Theater created with seats generated
+        400:
+          description: Missing required fields
+
+  /api/theaters:
+    get:
+      tags: [Theaters]
+      summary: Get all theaters
+      security: []
+      responses:
+        200:
+          description: List of all theaters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Theater'
+
+  /api/theaters/{id}:
+    get:
+      tags: [Theaters]
+      summary: Get theater by ID
+      security: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Theater details
+        404:
+          description: Theater not found
+
+  /api/theaters/{id}/seats:
+    get:
+      tags: [Theaters]
+      summary: Get all seats for a theater
+      security: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: List of seats
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Seat'
+        404:
+          description: Theater not found
+
+  # SHOWTIMES
+
+  /api/showtime/create:
+    post:
+      tags: [Showtimes]
+      summary: Create showtime (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [movieId, theaterId, startTime, endTime, price]
+              properties:
+                movieId:
+                  type: integer
+                  example: 1
+                theaterId:
+                  type: integer
+                  example: 1
+                startTime:
+                  type: string
+                  format: date-time
+                  example: "2026-07-04T14:00:00.000Z"
+                endTime:
+                  type: string
+                  format: date-time
+                  example: "2026-07-04T16:00:00.000Z"
+                price:
+                  type: number
+                  example: 450
+      responses:
+        201:
+          description: Showtime created successfully
+        400:
+          description: Conflicting showtime exists
+          
+  /api/showtime:
+    get:
+      tags: [Showtimes]
+      summary: Get all showtimes
+      security: []
+      responses:
+        200:
+          description: List of all showtimes
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Showtime'
+
+  /api/showtime/{id}:
+    get:
+      tags: [Showtimes]
+      summary: Get showtime by ID
+      security: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Showtime details
+        404:
+          description: Showtime not found
+
+  /api/showtime/del/{id}:
+    delete:
+      tags: [Showtimes]
+      summary: Delete showtime (admin only)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Showtime deleted
+        404:
+          description: Showtime not found
+
+  # BOOKINGS
+
+  /api/bookings:
+    get:
+      tags: [Bookings]
+      summary: Get all bookings (admin only)
+      responses:
+        200:
+          description: List of all bookings
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+
+    post:
+      tags: [Bookings]
+      summary: Create a booking (user)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [showtimeId, seatIds]
+              properties:
+                showtimeId:
+                  type: integer
+                  example: 1
+                seatIds:
+                  type: array
+                  items:
+                    type: integer
+                  example: [1, 2]
+      responses:
+        201:
+          description: Booking confirmed
+        400:
+          description: Seats already booked or insufficient balance
+
+  /api/bookings/my:
+    get:
+      tags: [Bookings]
+      summary: Get my bookings (user)
+      responses:
+        200:
+          description: List of user bookings
+        404:
+          description: No bookings found
+
+  /api/bookings/{id}/cancel:
+    put:
+      tags: [Bookings]
+      summary: Cancel a booking (user)
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Booking cancelled and refunded
+        403:
+          description: Not authorized
+        404:
+          description: Booking not found
+
+  # WALLET
+
+  /api/wallet/topup:
+    post:
+      tags: [Wallet]
+      summary: Top up user wallet (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [userId, amount]
+              properties:
+                userId:
+                  type: integer
+                  example: 2
+                amount:
+                  type: number
+                  example: 5000
+      responses:
+        200:
+          description: Wallet topped up successfully
+        404:
+          description: User not found
+
+  /api/wallet/balance:
+    get:
+      tags: [Wallet]
+      summary: Get wallet balance (user)
+      responses:
+        200:
+          description: Current wallet balance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  userId:
+                    type: integer
+                  name:
+                    type: string
+                  balance:
+                    type: number
+
+  /api/wallet/history:
+    get:
+      tags: [Wallet]
+      summary: Get transaction history (user)
+      responses:
+        200:
+          description: List of wallet transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/WalletTransaction'
+        404:
+          description: No transactions found
